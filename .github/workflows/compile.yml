@@ -1,0 +1,47 @@
+
+name: Compilar Divine Ascension
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'The_Fallen_Empires_v5.93.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Extrair projeto
+        run: |
+          mkdir source
+          unzip -q The_Fallen_Empires_v5.93.zip -d source
+          PROJECT_DIR=$(dirname "$(find source -name gradlew -type f -print -quit)")
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Gradle Wrapper não encontrado"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Compilar mod
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Disponibilizar JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Divine-Ascension-JAR
+          path: source/**/build/libs/*.jar
+          if-no-files-found: error
+          
